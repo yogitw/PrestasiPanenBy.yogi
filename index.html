@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Harvest Intelligence Dashboard Pro</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
+    :root { --primary: #059669; }
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f8fafc; }
+    .gradient-header { background: linear-gradient(135deg, #064e3b 0%, #059669 100%); }
+    .custom-scrollbar::-webkit-scrollbar { width: 5px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    .animate-fade { animation: fadeIn 0.3s ease-out forwards; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .card-hover { transition: all 0.3s ease; }
+    .card-hover:hover { transform: translateY(-5px); box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1); }
+    
+    @media print {
+      .no-print { display: none; }
+      body { background: white; }
+      .max-w-7xl { max-width: 100%; width: 100%; margin: 0; padding: 0; }
+    }
+  </style>
+</head>
+<body class="text-slate-900 leading-relaxed">
+
+  <!-- Header -->
+  <header class="gradient-header pb-32 pt-10 px-6 text-white shadow-xl no-print">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
+      <div class="flex items-center gap-4">
+        <div class="bg-white/10 backdrop-blur-md p-4 rounded-3xl border border-white/20 shadow-inner">
+          <i class="fas fa-seedling text-3xl"></i>
+        </div>
+        <div>
+          <h1 class="text-3xl font-extrabold tracking-tight">Harvest Intelligence</h1>
+          <p class="text-emerald-100/80 text-sm font-medium">Estate Management & Analysis System</p>
+        </div>
+      </div>
+      <div class="flex gap-3">
+        <button onclick="window.print()" class="bg-white/10 hover:bg-white/20 text-white px-5 py-3 rounded-2xl font-bold border border-white/20 transition-all flex items-center gap-2">
+            <i class="fas fa-file-export"></i> Export Laporan
+        </button>
+        <button id="aiAssistBtn" class="bg-white text-emerald-800 px-6 py-3 rounded-2xl font-bold shadow-lg hover:shadow-emerald-900/20 transition-all flex items-center gap-3 active:scale-95">
+          <i class="fas fa-robot animate-bounce"></i> Asisten AI
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-6 -mt-24 pb-24">
+    
+    <!-- Filter Section -->
+    <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4 mb-8 no-print">
+      <div class="bg-white/90 backdrop-blur p-4 rounded-2xl shadow-sm border border-white">
+        <label class="text-[10px] font-bold text-slate-400 uppercase block mb-1 tracking-wider">Tahun</label>
+        <select id="filterTahun" onchange="updateTotalStats()" class="w-full bg-slate-50 border-none rounded-xl p-2 text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500">
+          <option value="2025">2025</option>
+          <option value="2026" selected>2026</option>
+        </select>
+      </div>
+      
+      <div class="bg-white/90 backdrop-blur p-4 rounded-2xl shadow-sm border border-white">
+        <label class="text-[10px] font-bold text-slate-400 uppercase block mb-1 tracking-wider">Bulan Aktif</label>
+        <select id="filterPeriode" onchange="updateTotalStats()" class="w-full bg-slate-50 border-none rounded-xl p-2 text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500">
+          <option value="1">Januari</option>
+          <option value="2">Februari</option>
+          <option value="3">Maret</option>
+          <option value="4">April</option>
+          <option value="5">Mei</option>
+          <option value="6">Juni</option>
+          <option value="7">Juli</option>
+          <option value="8">Agustus</option>
+          <option value="9">September</option>
+          <option value="10">Oktober</option>
+          <option value="11">November</option>
+          <option value="12">Desember</option>
+        </select>
+      </div>
+
+      <div class="bg-white/90 backdrop-blur p-4 rounded-2xl shadow-sm border border-white">
+        <label class="text-[10px] font-bold text-slate-400 uppercase block mb-1 tracking-wider">Target Bulanan (Kg)</label>
+        <input type="number" id="targetInput" value="150000" oninput="updateTotalStats()" class="w-full bg-slate-50 border-none rounded-xl p-2 text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500">
+      </div>
+
+      <div class="bg-white/90 backdrop-blur p-4 rounded-2xl shadow-sm border border-white">
+        <label class="text-[10px] font-bold text-slate-400 uppercase block mb-1 tracking-wider">Target Tahunan (Kg)</label>
+        <input type="number" id="targetYearlyInput" value="1800000" oninput="updateTotalStats()" class="w-full bg-slate-50 border-none rounded-xl p-2 text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500">
+      </div>
+
+      <div class="bg-white/90 backdrop-blur p-4 rounded-2xl shadow-sm border border-white">
+        <label class="text-[10px] font-bold text-slate-400 uppercase block mb-1 tracking-wider">Target BRD (Kg)</label>
+        <input type="number" id="targetBrdInput" value="12000" oninput="updateTotalStats()" class="w-full bg-slate-50 border-none rounded-xl p-2 text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500">
+      </div>
+
+      <div class="bg-white/90 backdrop-blur p-4 rounded-2xl shadow-sm border border-white">
+        <label class="text-[10px] font-bold text-slate-400 uppercase block mb-1 tracking-wider">Cari Mandor</label>
+        <div class="relative">
+          <i class="fas fa-search absolute left-3 top-2.5 text-slate-300 text-xs"></i>
+          <input type="text" id="searchMandor" onkeyup="renderMandorTable()" placeholder="Nama..." class="w-full bg-slate-50 border-none rounded-xl p-2 pl-9 text-sm font-semibold outline-none focus:ring-2 focus:ring-emerald-500">
+        </div>
+      </div>
+    </section>
+
+    <!-- KPIs Grid -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+      <div class="bg-white p-8 rounded-[2.5rem] shadow-sm border border-slate-100 flex flex-col justify-center relative overflow-hidden card-hover">
+        <div class="relative z-10">
+          <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Capaian Tahunan</p>
+          <h2 class="text-3xl font-black text-slate-800 mb-1" id="statTahunan">0</h2>
+          <p class="text-[10px] text-slate-500 font-medium" id="yearLabel">Tahun: 2026</p>
+          <div class="mt-6">
+            <div class="flex justify-between text-[10px] font-bold mb-2 uppercase tracking-tighter">
+              <span id="yearlyTargetLabel" class="text-emerald-600">0%</span>
+              <span id="yearlyTargetValue" class="text-slate-400 text-right uppercase">Target: 0 Kg</span>
+            </div>
+            <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                <div id="yearlyProgressBar" class="bg-emerald-500 h-full transition-all duration-1000" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+        <i class="fas fa-calendar-check absolute -right-4 -bottom-4 text-6xl text-slate-50"></i>
+      </div>
+
+      <div class="bg-emerald-600 p-8 rounded-[2.5rem] shadow-xl text-white flex flex-col justify-center relative overflow-hidden card-hover">
+        <div class="relative z-10">
+          <p class="text-[11px] font-bold text-white/70 uppercase tracking-widest mb-1">Capaian Periode</p>
+          <h2 class="text-3xl font-black mb-1" id="statBulanIni">0</h2>
+          <p class="text-[10px] text-emerald-100 font-medium" id="periodeLabelTBS">Januari 2026</p>
+          <div class="mt-6">
+            <div class="flex justify-between text-[10px] font-bold mb-2 uppercase tracking-tighter">
+              <span id="targetLabel">0%</span>
+              <span id="targetValueLabel" class="text-emerald-100 text-right uppercase">Target: 0 Kg</span>
+            </div>
+            <div class="w-full bg-black/20 h-2 rounded-full overflow-hidden shadow-inner">
+                <div id="targetProgressBar" class="bg-white h-full transition-all duration-1000" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-slate-900 p-8 rounded-[2.5rem] shadow-xl text-white flex flex-col justify-center relative overflow-hidden card-hover">
+        <div class="relative z-10">
+          <p class="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-1">Capaian Berondolan</p>
+          <h2 class="text-3xl font-black text-emerald-400 mb-1" id="statTotalBrd">0</h2>
+          <p class="text-[10px] text-slate-500 font-medium">Kualitas Produksi</p>
+          <div class="mt-6">
+            <div class="flex justify-between text-[10px] font-bold mb-2 uppercase tracking-tighter">
+              <span id="brdTargetLabel" class="text-emerald-400">0%</span>
+              <span id="brdTargetValueLabel" class="text-slate-400 text-right uppercase">Target: 0 Kg</span>
+            </div>
+            <div class="w-full bg-white/10 h-2 rounded-full overflow-hidden">
+                <div id="brdTargetProgressBar" class="bg-emerald-500 h-full transition-all duration-1000" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Leaderboard Section (Top 3 & Bottom 3) -->
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
+      <!-- Top 3 -->
+      <div class="bg-white rounded-[2.5rem] p-8 shadow-sm border border-slate-100">
+        <h3 class="font-bold text-slate-800 mb-6 flex items-center gap-3">
+          <div class="w-8 h-8 bg-amber-100 text-amber-600 rounded-lg flex items-center justify-center text-sm"><i class="fas fa-crown"></i></div>
+          Top 3 Pemanen (TBS & BRD)
+        </h3>
+        <div class="space-y-4" id="topPemanenList"></div>
+      </div>
+      <!-- Bottom 3 -->
+      <div class="bg-white rounded-[2.5rem] p-8 shadow-sm border border-slate-100">
+        <h3 class="font-bold text-slate-800 mb-6 flex items-center gap-3">
+          <div class="w-8 h-8 bg-red-100 text-red-600 rounded-lg flex items-center justify-center text-sm"><i class="fas fa-arrow-down"></i></div>
+          Bottom 3 Pemanen (TBS)
+        </h3>
+        <div class="space-y-4" id="bottomPemanenList"></div>
+      </div>
+    </section>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-10">
+      <!-- Table Section -->
+      <div class="lg:col-span-7 space-y-8">
+        <div class="bg-white rounded-[2.5rem] shadow-sm border border-slate-100 overflow-hidden">
+          <div class="p-8 border-b border-slate-50 bg-white flex justify-between items-center">
+            <div>
+              <h3 class="font-bold text-xl text-slate-800">Manajemen Mandor</h3>
+              <p class="text-xs text-slate-400">Daftar Mandor Utama</p>
+            </div>
+            <span class="bg-emerald-50 text-emerald-700 px-4 py-2 rounded-xl text-xs font-bold" id="mandorCount">2 Mandor</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left">
+              <thead>
+                <tr class="bg-slate-50/50">
+                  <th class="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">No</th>
+                  <th class="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Nama Mandor</th>
+                  <th class="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-center">TBS (Kg)</th>
+                  <th class="px-8 py-5 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="mandorTable"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-[2.5rem] shadow-sm border border-slate-100 p-8">
+          <h3 class="font-bold text-xl text-slate-800 mb-8 flex items-center gap-3">
+             <i class="fas fa-chart-line text-emerald-600"></i> Trend Produksi Mingguan
+          </h3>
+          <div class="h-[300px]"><canvas id="mainChart"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Detail Section -->
+      <div class="lg:col-span-5 space-y-8" id="prestasiContainer">
+        <div class="bg-white rounded-[2.5rem] p-10 text-center border-2 border-dashed border-slate-200 shadow-none h-fit">
+            <div class="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4 text-slate-300">
+                <i class="fas fa-user-gear text-2xl"></i>
+            </div>
+            <h4 class="font-bold text-slate-800">Panel Prestasi</h4>
+            <p class="text-sm text-slate-400 mt-2">Pilih mandor Raiful atau Supar untuk mengelola rincian pemanen.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Historical Prestasi Gabungan Section -->
+    <section class="bg-white rounded-[3rem] shadow-xl border border-slate-100 overflow-hidden mb-10">
+      <div class="p-10 border-b border-slate-50 flex flex-col md:flex-row justify-between items-start md:items-center gap-6 bg-slate-50/30">
+        <div>
+          <div class="flex items-center gap-3 mb-2">
+            <div class="p-3 bg-emerald-600 text-white rounded-2xl shadow-lg shadow-emerald-200">
+              <i class="fas fa-history text-lg"></i>
+            </div>
+            <h3 class="font-black text-2xl text-slate-800 tracking-tight">📜 Historical Prestasi Gabungan</h3>
+          </div>
+          <p class="text-sm text-slate-400 font-medium">Data performa lintas mandor & pemanen untuk periode berjalan.</p>
+        </div>
+        <div class="flex items-center gap-4 w-full md:w-auto">
+             <div class="relative w-full md:w-64">
+                <i class="fas fa-search absolute left-4 top-3.5 text-slate-300 text-xs"></i>
+                <input type="text" id="searchHistorical" onkeyup="renderHistoricalTable()" placeholder="Cari pemanen atau no potong..." class="w-full bg-white border border-slate-200 rounded-2xl p-3 pl-10 text-xs font-semibold outline-none focus:ring-2 focus:ring-emerald-500 shadow-sm">
+             </div>
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left">
+          <thead>
+            <tr class="bg-slate-50/50">
+              <th class="px-10 py-6 text-[10px] font-bold text-slate-400 uppercase tracking-widest">No</th>
+              <th class="px-6 py-6 text-[10px] font-bold text-slate-400 uppercase tracking-widest">No Potong</th>
+              <th class="px-6 py-6 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Nama Pemanen</th>
+              <th class="px-6 py-6 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Mandor</th>
+              <th class="px-6 py-6 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-right">TBS (KG)</th>
+              <th class="px-6 py-6 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-right">BRD</th>
+              <th class="px-10 py-6 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-center">Trend</th>
+            </tr>
+          </thead>
+          <tbody id="historicalTable" class="divide-y divide-slate-50"></tbody>
+        </table>
+      </div>
+      <div class="p-8 bg-slate-50/50 text-center">
+         <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Akhir dari laporan prestasi gabungan</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Data Utama
+    let mockData = [
+      { id: 1, name: "Raiful", total_kg: 4200, pemanens: [
+        { no_potong: "101", name: "Kiwil", kg: 2200, brd: 220 },
+        { no_potong: "102", name: "Budi", kg: 1100, brd: 110 },
+        { no_potong: "103", name: "Sandi", kg: 900, brd: 90 }
+      ]},
+      { id: 2, name: "Supar", total_kg: 3500, pemanens: [
+        { no_potong: "201", name: "Agus", kg: 1500, brd: 150 },
+        { no_potong: "202", name: "Dedi", kg: 1300, brd: 130 },
+        { no_potong: "203", name: "Eko", kg: 700, brd: 70 }
+      ]}
+    ];
+
+    const historicalData = 1250000; 
+
+    function init() {
+      renderMandorTable();
+      initMainChart();
+      updateTotalStats();
+      renderLeaderboard();
+      renderHistoricalTable();
+    }
+
+    function updateTotalStats() {
+        const tahun = document.getElementById('filterTahun').value;
+        const periodeTxt = document.getElementById('filterPeriode').options[document.getElementById('filterPeriode').selectedIndex].text;
+        
+        const totalKg = mockData.reduce((acc, m) => acc + m.total_kg, 0);
+        const totalBrd = mockData.reduce((acc, m) => acc + m.pemanens.reduce((pAcc, p) => pAcc + (p.brd || 0), 0), 0);
+        
+        // Update Nilai Angka di KPI
+        document.getElementById('statTahunan').innerText = (historicalData + totalKg).toLocaleString();
+        document.getElementById('statBulanIni').innerText = totalKg.toLocaleString();
+        document.getElementById('statTotalBrd').innerText = totalBrd.toLocaleString();
+
+        // Ambil Nilai Target dari Input
+        const targetYearly = parseInt(document.getElementById('targetYearlyInput').value) || 1;
+        const targetBulan = parseInt(document.getElementById('targetInput').value) || 1;
+        const targetBrd = parseInt(document.getElementById('targetBrdInput').value) || 1;
+
+        // Update Progress Bar
+        document.getElementById('yearlyProgressBar').style.width = Math.min((historicalData + totalKg)/targetYearly*100, 100) + '%';
+        document.getElementById('targetProgressBar').style.width = Math.min(totalKg/targetBulan*100, 100) + '%';
+        document.getElementById('brdTargetProgressBar').style.width = Math.min(totalBrd/targetBrd*100, 100) + '%';
+        
+        // Update Label Target Kg
+        document.getElementById('yearlyTargetLabel').innerText = `${((historicalData + totalKg)/targetYearly*100).toFixed(1)}%`;
+        document.getElementById('yearlyTargetValue').innerText = `Target: ${targetYearly.toLocaleString()} Kg`;
+        
+        document.getElementById('targetLabel').innerText = `${(totalKg/targetBulan*100).toFixed(1)}%`;
+        document.getElementById('targetValueLabel').innerText = `Target: ${targetBulan.toLocaleString()} Kg`;
+        
+        document.getElementById('brdTargetLabel').innerText = `${(totalBrd/targetBrd*100).toFixed(1)}%`;
+        document.getElementById('brdTargetValueLabel').innerText = `Target: ${targetBrd.toLocaleString()} Kg`;
+
+        // Update Keterangan Periode
+        document.getElementById('periodeLabelTBS').innerText = `${periodeTxt} ${tahun}`;
+        document.getElementById('yearLabel').innerText = `Tahun: ${tahun}`;
+    }
+
+    function renderLeaderboard() {
+        const allPemanens = [];
+        mockData.forEach(m => m.pemanens.forEach(p => allPemanens.push({ ...p, mandor: m.name })));
+
+        const sortedDesc = [...allPemanens].sort((a, b) => b.kg - a.kg).slice(0, 3);
+        const sortedAsc = [...allPemanens].sort((a, b) => a.kg - b.kg).slice(0, 3);
+        
+        document.getElementById('topPemanenList').innerHTML = sortedDesc.map((p, i) => `
+            <div class="flex items-center justify-between p-4 bg-emerald-50/30 rounded-2xl border border-emerald-100/50">
+                <div class="flex items-center gap-4">
+                    <span class="text-lg font-black text-emerald-300">#${i+1}</span>
+                    <div>
+                        <p class="text-xs font-bold text-slate-700">${p.name}</p>
+                        <p class="text-[9px] text-slate-400 font-bold uppercase tracking-widest">${p.mandor} • Pot: ${p.no_potong}</p>
+                    </div>
+                </div>
+                <div class="text-right">
+                    <p class="text-sm font-black text-emerald-600">${p.kg.toLocaleString()} Kg TBS</p>
+                    <p class="text-[10px] font-bold text-emerald-500/80"><i class="fas fa-gem mr-1"></i>${p.brd.toLocaleString()} Kg BRD</p>
+                </div>
+            </div>`).join('');
+
+        document.getElementById('bottomPemanenList').innerHTML = sortedAsc.map((p, i) => `
+            <div class="flex items-center justify-between p-4 bg-red-50/30 rounded-2xl border border-red-100/50">
+                <div class="flex items-center gap-4">
+                    <span class="text-lg font-black text-red-200">#${i+1}</span>
+                    <div>
+                        <p class="text-xs font-bold text-slate-700">${p.name}</p>
+                        <p class="text-[9px] text-slate-400 font-bold uppercase tracking-widest">${p.mandor} • Pot: ${p.no_potong}</p>
+                    </div>
+                </div>
+                <p class="text-sm font-black text-red-600">${p.kg.toLocaleString()} Kg</p>
+            </div>`).join('');
+    }
+
+    function renderMandorTable() {
+      const query = document.getElementById('searchMandor').value.toLowerCase();
+      const filtered = mockData.filter(m => m.name.toLowerCase().includes(query));
+      const tbody = document.getElementById('mandorTable');
+      
+      tbody.innerHTML = filtered.map((m, index) => `
+        <tr class="border-b border-slate-50 hover:bg-slate-50/80 transition-all">
+          <td class="px-8 py-5 font-bold text-slate-300 text-sm">${index + 1}</td>
+          <td class="px-8 py-5 font-bold text-slate-700">${m.name}</td>
+          <td class="px-8 py-5 text-center font-black text-emerald-600">${m.total_kg.toLocaleString()}</td>
+          <td class="px-8 py-5 text-right">
+            <button onclick="showDetail(${m.id})" class="text-[10px] font-bold bg-emerald-50 text-emerald-700 px-4 py-2 rounded-xl hover:bg-emerald-600 hover:text-white transition-all">DETAIL</button>
+          </td>
+        </tr>`).join('');
+    }
+
+    function renderHistoricalTable() {
+        const query = document.getElementById('searchHistorical').value.toLowerCase();
+        const allPemanens = [];
+        mockData.forEach(m => m.pemanens.forEach(p => allPemanens.push({ ...p, mandor: m.name })));
+
+        const filtered = allPemanens.filter(p => 
+            p.name.toLowerCase().includes(query) || 
+            p.no_potong.toLowerCase().includes(query) ||
+            p.mandor.toLowerCase().includes(query)
+        );
+
+        const tbody = document.getElementById('historicalTable');
+        tbody.innerHTML = filtered.map((p, index) => {
+            const isUp = p.kg >= 1000;
+            return `
+            <tr class="hover:bg-slate-50/50 transition-colors group">
+              <td class="px-10 py-6 text-sm font-bold text-slate-300">${index + 1}</td>
+              <td class="px-6 py-6 font-mono text-xs font-bold text-emerald-600 bg-emerald-50/20 group-hover:bg-emerald-50/50 rounded-lg">${p.no_potong}</td>
+              <td class="px-6 py-6 font-bold text-slate-700 text-sm">${p.name}</td>
+              <td class="px-6 py-6">
+                <span class="text-[9px] font-black uppercase tracking-widest text-slate-400 bg-slate-100 px-2 py-1 rounded-md">${p.mandor}</span>
+              </td>
+              <td class="px-6 py-6 text-right font-black text-slate-800">${p.kg.toLocaleString()}</td>
+              <td class="px-6 py-6 text-right font-bold text-emerald-600">${p.brd.toLocaleString()}</td>
+              <td class="px-10 py-6 text-center">
+                <div class="flex items-center justify-center">
+                    <div class="w-10 h-10 rounded-full ${isUp ? 'bg-emerald-50 text-emerald-500' : 'bg-red-50 text-red-500'} flex items-center justify-center shadow-inner">
+                        <i class="fas ${isUp ? 'fa-chart-line' : 'fa-arrow-trend-down'} text-xs"></i>
+                    </div>
+                </div>
+              </td>
+            </tr>`;
+        }).join('') || `<tr><td colspan="7" class="py-20 text-center text-slate-300 font-bold uppercase text-[10px] tracking-widest">Data Tidak Ditemukan</td></tr>`;
+    }
+
+    function showDetail(id) {
+      const mandor = mockData.find(m => m.id === id);
+      const container = document.getElementById('prestasiContainer');
+      container.innerHTML = `
+        <div class="animate-fade space-y-6">
+          <div class="bg-white p-8 rounded-[2.5rem] shadow-lg border border-emerald-100">
+            <div class="flex justify-between items-start mb-6">
+                <h4 class="font-black text-slate-800 text-xl tracking-tight">Tim ${mandor.name}</h4>
+                <div class="text-right"><p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Total</p><p class="text-xl font-black text-emerald-600">${mandor.total_kg.toLocaleString()} Kg</p></div>
+            </div>
+            <div class="bg-slate-50 p-6 rounded-[2rem] border border-slate-100 mb-8">
+                <div class="grid grid-cols-2 gap-3 mb-3">
+                    <input type="text" id="inNoPotong" placeholder="No Potong" class="bg-white border-none rounded-xl p-3 text-xs font-semibold outline-none focus:ring-1 focus:ring-emerald-500 shadow-sm">
+                    <input type="text" id="inNama" placeholder="Pemanen" class="bg-white border-none rounded-xl p-3 text-xs font-semibold outline-none focus:ring-1 focus:ring-emerald-500 shadow-sm">
+                </div>
+                <div class="grid grid-cols-2 gap-3 mb-4">
+                    <input type="number" id="inKg" placeholder="TBS (Kg)" class="bg-white border-none rounded-xl p-3 text-xs font-semibold outline-none focus:ring-1 focus:ring-emerald-500 shadow-sm">
+                    <input type="number" id="inBrd" placeholder="BRD (Kg)" class="bg-white border-none rounded-xl p-3 text-xs font-semibold outline-none focus:ring-1 focus:ring-emerald-500 shadow-sm">
+                </div>
+                <button onclick="saveData(${mandor.id})" class="w-full bg-slate-900 text-white py-3.5 rounded-xl text-[10px] font-bold tracking-widest active:scale-95 transition-all">SIMPAN DATA</button>
+            </div>
+            <div class="space-y-3">${mandor.pemanens.map((p, i) => `
+                <div class="flex items-center justify-between p-4 bg-white border border-slate-100 rounded-2xl shadow-sm">
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center font-bold text-emerald-600 text-[10px]">${p.no_potong}</div>
+                        <div><p class="text-xs font-bold text-slate-700">${p.name}</p><p class="text-[10px] text-slate-400">TBS: ${p.kg} | BRD: ${p.brd}</p></div>
+                    </div>
+                    <button onclick="removePemanen(${mandor.id}, ${i})" class="text-slate-200 hover:text-red-500 transition-colors px-2"><i class="fas fa-trash-alt"></i></button>
+                </div>`).join('')}</div>
+          </div>
+        </div>`;
+    }
+
+    function saveData(mandorId) {
+        const no_potong = document.getElementById('inNoPotong').value.trim();
+        const nama = document.getElementById('inNama').value.trim();
+        const kg = parseInt(document.getElementById('inKg').value) || 0;
+        const brd = parseInt(document.getElementById('inBrd').value) || 0;
+        
+        if (!no_potong || !nama) return;
+        
+        const mandor = mockData.find(m => m.id === mandorId);
+        const existingPemanen = mandor.pemanens.find(p => p.no_potong === no_potong);
+        
+        if (existingPemanen) {
+            existingPemanen.kg += kg;
+            existingPemanen.brd += brd;
+            existingPemanen.name = nama;
+        } else {
+            mandor.pemanens.push({ no_potong: no_potong, name: nama, kg: kg, brd: brd });
+        }
+        
+        mandor.total_kg = mandor.pemanens.reduce((acc, p) => acc + p.kg, 0);
+        showDetail(mandorId); renderMandorTable(); updateTotalStats(); renderLeaderboard(); renderHistoricalTable();
+    }
+
+    function removePemanen(mandorId, index) {
+        const mandor = mockData.find(m => m.id === mandorId);
+        mandor.pemanens.splice(index, 1);
+        mandor.total_kg = mandor.pemanens.reduce((acc, p) => acc + p.kg, 0);
+        showDetail(mandorId); renderMandorTable(); updateTotalStats(); renderLeaderboard(); renderHistoricalTable();
+    }
+
+    function initMainChart() {
+      const ctx = document.getElementById('mainChart').getContext('2d');
+      new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'],
+          datasets: [{
+            label: 'Produksi (Kg)',
+            data: [4200, 5100, 4800, 6200, 5900, 4100, 4800],
+            borderColor: '#10b981',
+            tension: 0.4,
+            fill: true,
+            backgroundColor: 'rgba(16, 185, 129, 0.05)',
+            borderWidth: 3,
+            pointRadius: 0,
+            pointHitRadius: 10
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { border: { display: false }, grid: { color: '#f1f5f9' }, ticks: { color: '#94a3b8', font: { size: 10 } } },
+            x: { border: { display: false }, grid: { display: false }, ticks: { color: '#94a3b8', font: { size: 10 } } }
+          }
+        }
+      });
+    }
+
+    window.onload = init;
+  </script>
+</body>
+</html>
